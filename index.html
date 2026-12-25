@@ -16,6 +16,8 @@ button.or{background:var(--or)} button:disabled{opacity:.5}
 .box{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:4px 12px 12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px}
 .err{color:#c43c3c}
+.stp{display:flex;gap:8px;margin:12px 0 8px}.stp button{background:#fff;color:#14213d;border:2px solid #d5dbe6}.stp button.on{border-color:#e8792b;background:#fff3e8}
+.sws{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.sws[hidden]{display:none}.sws button{width:32px;height:32px;min-width:0;padding:0;border-radius:50%;border:1px solid #b9c0cd}.sws button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #e8792b}
 button.big{font-size:19px;padding:16px 26px}
 </style></head><body>
 <header><b>Highlight medicine</b><span>Your written file</span></header>
@@ -35,7 +37,7 @@ function abbrRows(qs){const d=document.createElement("div");d.innerHTML=qs.map(q
   if(/(^|[^A-Za-z0-9])CD\d/.test(t)&&!out.some(r=>r[0]==="CD"))out.push(["CD (CD20, CD30 …)",ABBR.CD]);
   if(/(^|[^A-Za-z0-9])IL-\d/.test(t)&&!out.some(r=>r[0]==="IL"))out.push(["IL (IL-1, IL-6 …)",ABBR.IL]);
   return out.sort((a,b)=>a[0].toLowerCase().localeCompare(b[0].toLowerCase()))}
-const isMCQ=()=>/mcq=/.test(location.hash);
+const isMCQ=()=>/mcq=|dl=/.test(location.hash);
 function myText(){
   let t="Highlight medicine — "+KINDT+"\n\n";
   for(const g of myGroups()){t+="■ "+g.n.toUpperCase()+"\n\n";for(const q of g.qs){const d=document.createElement("div");d.innerHTML=q.a;
@@ -129,9 +131,147 @@ async function myPdf(){
   const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont("DV","normal");doc.setFontSize(8.5);doc.setTextColor(90,102,129);doc.text(p+" / "+n,W/2,H-8,{align:"center"})}
   return doc.output("blob");
 }
+const KW_NEG=/\b(EXCEPT|NOT|least|LOW suspicion)\b/gi;
+const KW_RE=new RegExp("("+[
+  "most common(?:ly)?","commonest","first[- ]line","first step","initial","best","gold standard","confirmatory","confirm","diagnostic test","screening","treatment of choice","next step","most appropriate","most useful","most specific","earliest","worst","immediate","most likely cause","characteristic","hallmark",
+  "\\d+(?:[.,]\\d+)?\\s?(?:%|mg/dL|mg\\/dL|mmol/L|mEq/L|g/day|g\\/day|L/day|mU/L|mIU/L|IU/L|pmol/L|ng/mL|µmol/L|mOsm/kg|mmHg|kg|mm|cm|g|mg|mL|days?|weeks?|hours?|months?|years?|-year-old|-kg)",
+  "\\d{2,3}/\\d{2,3}\\s?mmHg","[<>]\\s?\\d+(?:\\.\\d+)?",
+  "bitemporal hemianopia|spade-like|greasy sweating|amenorrhea|galactorrhea|postpartum hemorrhage|failure of lactation|lactat\\w*|macroadenoma|microadenoma|prognathism|anosmia|deafness|hyperkalemia|hypokalemia|hyponatremia|hypernatremia|hypercalcemia|hypocalcemia|hypoglycemia|hypotension|postural hypotension|orthostatic|dizziness on standing|hypertension|metabolic alkalosis|metabolic acidosis|hyperpigmentation|dark complexion|moon face|buffalo hump|purple striae|striae|proximal (?:muscle weakness|myopathy)|easy bruising|truncal obesity|weight gain|weight loss|hirsutism|acne|oligomenorrhea|primary amenorrhea|delayed puberty|polyuria|polydipsia|water deprivation|desmopressin|vasopressin|ADH|euvolemi\\w*|urine osmolality|plasma osmolality|serum osmolality|small cell|licorice|renin|aldosterone|cortisol|ACTH|catecholamines?|metanephrines?|VMA|headache|sweating|palpitations|flushing|tremors?|heat intolerance|cold intolerance|exophthalmos|proptosis|lid lag|goiter|non-palpable goiter|bruit|tender|painful|flu-like|viral|fever|ESR|thyroglobulin|anti-TPO|TPO|TSH|FT4|T3|T4|radioiodine|technetium|uptake|hot nodule|cold nodule|parafollicular|calcitonin|MEN ?(?:1|2A|2B|II)|pregnan\\w*|first trimester|second and third trimesters|trimester|lactation|ICU|pneumonia|amiodarone|hCG|Hashimoto\\w*|Graves'?|Riedel|De Quervain|anaplastic|papillary|medullary|lymphoma|elderly|children|child|boy|girl|neurofibromatosis|kidney stones|renal calculi|parathyroid|pituitary adenoma|pancreatic|insulinoma|gastrinoma|proteinuria|hematuria|RBC casts|WBC casts|dysmorphic RBCs|oval fat bodies|foamy urine|periorbital edema|edema|anasarca|hypoalbuminemia|hyperlipidemia|hypercholesterolemia|oliguria|sore throat|ASO|gastroenteritis|malar rash|photosensitivity|hemoptysis|nosebleeds|epistaxis|nasal|cavitary|ANCA|anti-GBM|linear IgG|IgA|C3|C4|complement|HCV|hepatitis [BC]|purpura|cold distal limbs|cryoglobulin\\w*|Hodgkin\\w*|multiple myeloma|myeloma|Congo red|apple-green|amyloid\\w*|rheumatoid arthritis|celiac|lipodystrophy|thrombocytopenia|platelets|pancytopenia|dark-colored urine|strenuous exercise|exercise|muscle pain|flank pain|loin pain|groin|disoriented|pus cells|catheteri\\w*|emphysematous|complicated|uncomplicated|asymptomatic bacteriuria|E\\. coli|colonies|creatinine|renal osteodystrophy|shrunken|cortex|medulla|erythropoietin|isotope renogram|biopsy|foot processes|effacement|basement membrane|Kimmelstiel-Wilson|nodular|hypercoagulab\\w*|diabetes mellitus|diabetes insipidus|diabetic|SIADH|Sheehan|Kallmann|acromegal\\w*|prolactin\\w*|bromocriptine|cabergoline|IGF-1|IGF-I|GH|insulin tolerance|oral glucose|dexamethasone|Synacthen|ACTH stimulation|salivary cortisol|urinary free cortisol|phenoxybenzamine|alpha-block\\w*|beta-block\\w*|21-hydroxylase|17α-hydroxylase|11β-hydroxy\\w*|zona \\w+|Addison\\w*|Cushing\\w*|Conn\\w*|pheochromocytoma|adrenalectomy|incidentaloma\\w*|adrenal mass|myxedema|hypoventilation|IQ|compliance|levothyroxine|carbimazole|PTU|propylthiouracil"].join("|")+")","gi");
+function kwRanges(t){
+  const r=[]; let m;
+  KW_NEG.lastIndex=0; while((m=KW_NEG.exec(t))) r.push({s:m.index,e:m.index+m[0].length,c:"n"});
+  KW_RE.lastIndex=0; while((m=KW_RE.exec(t))){ if(!m[0]){KW_RE.lastIndex++;continue}
+    const a=m.index,b=a+m[0].length, pre=t[a-1]||" ", post=t[b]||" ";
+    if(/[A-Za-z0-9]/.test(pre)&&!/^\d/.test(m[0])) continue; if(/[A-Za-z]/.test(post)&&/[A-Za-z]$/.test(m[0])) continue;
+    if(!r.some(x=>x.s<b&&a<x.e)) r.push({s:a,e:b,c:"k"}); }
+  return r;
+}
+function pdfRun(t){t=String(t??"").replace(/\s+/g," ");const c=pdfClean(t);return c?(t[0]===" "?" ":"")+c+(t[t.length-1]===" "?" ":""):t===" "?" ":""}
+function pdfClean(t){return String(t??"").replace(/ﬁ/g,"fi").replace(/ﬂ/g,"fl").replace(/[\u0600-\u06FF\u0750-\u077F]+/g,"").replace(/[\u{1F300}-\u{1FAFF}\u2600-\u26FF\uFE0F]/gu,"").replace(/\s+/g," ").trim()}
+/* ---------- the notebook / simple PDF, shared by the MCQ page, the Written page and the public download page ----------
+   groups:[{n,sec,items:[{q,meta,o:[[letter,text,ok,mine]],h:html,w:[lines],note:[head,text]}],split}] */
+const NB_LIGHT=[["cream","#fffdf6"],["white","#ffffff"],["yellow","#fff7c2"],["pink","#ffeef4"],["blue","#eef6ff"],["green","#effaf0"],["lavender","#f4efff"],["kraft","#f3e6cf"]];
+/* an answer (HTML or plain lines) as blocks: {i:indent, st:star, tk:[{t,b,k}]} or {tb:{hd,rows}} */
+function nbBlocks(it){const out=[];
+  const runs=(n,b,k,o)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)o.push({t:c.textContent,b,k});else if(c.nodeType===1&&!/^(UL|OL|TABLE)$/.test(c.tagName))runs(c,b||/^(STRONG|B|TH)$/.test(c.tagName),k||c.tagName==="MARK",o)});return o};
+  const add=(i,st,tk)=>{if(tk.map(x=>x.t).join("").trim())out.push({i,st,tk})};
+  if(it.w){it.w.forEach(t=>{t=String(t);const sub=/^\s*(•\s*)?[-–]\s+/.test(t);t=t.replace(/^\s*•\s*/,"").replace(/^\s*[-–]\s+/,"");add(sub?1:0,!sub,t.split("**").map((p,i)=>({t:p,b:i%2===1,k:i%2===1})))});return out}
+  const d=new DOMParser().parseFromString(it.h||"","text/html").body;
+  const table=t=>{const row=tr=>[...tr.children].map(c=>runs(c,false,false,[]));const hd=[...t.querySelectorAll("thead tr")].map(row)[0]||null,rows=[...t.querySelectorAll("tbody tr")].map(row);if(rows.length)out.push({tb:{hd,rows}})};
+  const list=(ul,i)=>[...ul.children].forEach(li=>{add(i,i===0,runs(li,false,false,[]));[...li.children].forEach(u=>{if(/^(UL|OL)$/.test(u.tagName))list(u,i+1);else if(u.tagName==="TABLE")table(u)})});
+  const blk=n=>{if(n.nodeType===3){add(0,false,[{t:n.textContent}]);return}if(n.nodeType!==1)return;
+    if(/^(UL|OL)$/.test(n.tagName))list(n,0);else if(n.tagName==="TABLE")table(n);else if(n.querySelector("ul,ol,table"))n.childNodes.forEach(blk);else add(0,false,runs(n,false,false,[]))};
+  d.childNodes.forEach(blk);return out}
+async function nbPdf(o){
+  const {groups,title}=o,NB=o.style!=="classic",say=o.say||(()=>{}),total=groups.reduce((a,g)=>a+g.items.length,0);
+  if(!total)throw new Error("empty");
+  await o.load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  const F=await fetch("data/pdf-fonts.json").then(r=>{if(!r.ok)throw new Error("fonts");return r.json()});
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4",compress:true});
+  doc.addFileToVFS("DV.ttf",F.r);doc.addFont("DV.ttf","DV","normal");doc.addFileToVFS("DVB.ttf",F.b);doc.addFont("DVB.ttf","DV","bold");
+  const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),PC=NB?hex(o.paper||"#fffdf6"):[255,255,255];
+  const W=210,H=297,L=NB?20:15,R=W-(NB?14:15),TW=R-L,BOT=H-15,TOP=20;
+  const NAVY=[27,42,78],OR=[232,121,43],INK=[25,32,48],GREY=[104,112,128],GREEN=[20,83,45],GBG=[201,242,211],KBG=[219,234,254],RED=[190,18,60],LINE=[223,227,234];
+  const TABS=[[232,121,43],[37,99,168],[22,128,92],[190,57,110],[124,76,190],[15,128,140],[180,110,20],[90,105,60]];
+  const ZW=47,GAP=5; let y=0,page=1,cur=null,tab=0;
+  const font=(b,s,c)=>{doc.setFont("DV",b?"bold":"normal");if(s)doc.setFontSize(s);if(c)doc.setTextColor(...c)};
+  const fill=c=>doc.setFillColor(...c),draw=(c,w)=>{doc.setDrawColor(...c);doc.setLineWidth(w)};
+  const cut=(t,w)=>{t=pdfClean(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>4&&doc.getTextWidth(t+"…")>w)t=t.slice(0,-1);return t.trim()+"…"};
+  function spiral(){for(let i=0;i<24;i++){const cy=13+i*11.8;fill([205,209,217]);doc.circle(8.6,cy,1.75,"F");fill([255,255,255]);doc.circle(8.8,cy+.15,1.3,"F");draw([122,130,146],.75);doc.line(0,cy-.35,8.4,cy-.35);draw([186,192,204],.4);doc.line(0,cy+.4,8.2,cy+.4)}}
+  function chrome(){if(NB){fill(PC);doc.rect(0,0,W,H,"F");draw([236,160,160],.35);doc.line(15,0,15,H);spiral()}
+    font(true,8.5,[123,47,247]);doc.text("Highlight medicine · Internal 501",L,9.5);
+    if(cur){font(false,8.5,GREY);doc.text(cut(cur.n,90),R,9.5,{align:"right"})}
+    draw(OR,.5);doc.line(L,12,R,12);font(false,8,GREY);doc.text("Page "+page,(L+R)/2,H-6.5,{align:"center"});
+    if(page>2&&groups.length>1){font(false,7.5,GREY);doc.text("Contents",R,H-6.5,{align:"right"});doc.link(R-16,H-11,16,7,{pageNumber:2})}
+    if(NB&&cur){const c=TABS[tab%TABS.length],ty=26+(tab%16)*15.5;fill(c);doc.roundedRect(W-7,ty,9,13,1.6,1.6,"F");font(true,9,[255,255,255]);doc.text(String(tab+1),W-3.4,ty+7.8,{align:"center"})}}
+  function newPage(){doc.addPage();page++;chrome();y=TOP}
+  function toks(text,base){text=pdfClean(text);const r=kwRanges(text).sort((a,b)=>a.s-b.s),out=[];let i=0;
+    const push=(s,kind)=>s.split(/( )/).forEach(p=>{if(p)out.push({t:p,b:base.b||kind==="n",col:kind==="n"?[190,24,93]:base.col,hl:kind==="k"&&!base.hl?KBG:kind==="n"?[252,231,243]:base.hl})});
+    for(const k of r){if(k.s<i)continue;push(text.slice(i,k.s),null);push(text.slice(k.s,k.e),k.c);i=k.e}push(text.slice(i),null);return out}
+  const plain=(t,b)=>pdfRun(t).split(/( )/).filter(Boolean).map(p=>({t:p,...b}));
+  function wrap(tk,width,size){doc.setFontSize(size);const lines=[[]];let lw=0;
+    for(let k of tk){doc.setFont("DV",k.b?"bold":"normal");k={...k,w:doc.getTextWidth(k.t)};
+      if(k.t===" "&&lw===0)continue;const last=()=>lines[lines.length-1];
+      if(lw+k.w>width&&k.t!==" "&&last().length){const l=last();while(l.length&&l[l.length-1].t===" ")l.pop();lines.push([]);lw=0}
+      if(k.w>width){let s="";for(const ch of k.t){if(lw+doc.getTextWidth(s+ch)>width&&s){last().push({...k,t:s,w:doc.getTextWidth(s)});lines.push([]);lw=0;s=ch}else s+=ch}k={...k,t:s,w:doc.getTextWidth(s)}}
+      last().push(k);lw+=k.w}
+    return lines.filter(l=>l.length)}
+  function line(ln,x,yy,size){let cx=x;doc.setFontSize(size);
+    ln.forEach((k,i)=>{const same=i<ln.length-1&&ln[i+1].hl&&k.hl&&ln[i+1].hl[0]===k.hl[0]&&ln[i+1].hl[1]===k.hl[1];if(k.hl&&(k.t!==" "||same)){fill(k.hl);doc.rect(cx-.25,yy-size*.29,k.w+.5,size*.39,"F")}cx+=k.w});
+    cx=x;for(const k of ln){doc.setFont("DV",k.b?"bold":"normal");doc.setTextColor(...(k.col||INK));if(k.t!==" ")doc.text(k.t,cx,yy);cx+=k.w}}
+  function table(tb){const n=Math.max(...tb.rows.map(r=>r.length),tb.hd?tb.hd.length:0),fs=n>4?7.6:8.8,lh=fs*.5,pad=1.8;
+    const all=[...(tb.hd?[tb.hd]:[]),...tb.rows],len=i=>Math.max(...all.map(r=>r[i]?r[i].map(x=>x.t).join("").length:0));
+    let ws=[...Array(n)].map((_,i)=>Math.min(70,Math.max(11,len(i))));const sw=ws.reduce((a,b)=>a+b,0);ws=ws.map(w=>w/sw*TW);
+    const lay=(r,b,col)=>ws.map((w,i)=>wrap((r[i]||[]).flatMap(x=>plain(x.t,{b:b||x.b||(i===0&&!col),col:col||INK,hl:!col&&x.k?KBG:null})),w-2*pad,fs));
+    const rowH=c=>Math.max(1,...c.map(l=>l.length))*lh+2*pad;
+    const put=(c,bg)=>{const h=rowH(c);let x=L;ws.forEach((w,i)=>{fill(bg);draw([201,209,227],.2);doc.rect(x,y,w,h,"FD");c[i].forEach((ln,j)=>line(ln,x+pad,y+pad+lh*.78+j*lh,fs));x+=w});y+=h};
+    const head=tb.hd?lay(tb.hd,true,[255,255,255]):null,rows=tb.rows.map(r=>lay(r,false,null)),hh=head?rowH(head):0;
+    if(y+hh+rowH(rows[0])>BOT)newPage();if(head)put(head,NAVY);
+    rows.forEach((c,i)=>{if(y+rowH(c)>BOT&&rowH(c)<BOT-TOP-hh){newPage();if(head)put(head,NAVY)}put(c,i%2?[238,243,251]:[255,255,255])});y+=3.5}
+  const bar=(t,r,num)=>{const c=NB?TABS[tab%TABS.length]:OR;fill(NAVY);doc.roundedRect(L,y-5,TW,12,1.5,1.5,"F");fill(c);doc.roundedRect(L,y-5,13,12,1.5,1.5,"F");doc.rect(L+10,y-5,3,12,"F");font(true,13,[255,255,255]);doc.text(String(num),L+6.5,y+2.7,{align:"center"});
+    font(true,8,[214,222,238]);const rw=doc.getTextWidth(r);doc.text(r,R-3,y+2.4,{align:"right"});font(true,12.5,[255,255,255]);doc.text(cut(t,TW-rw-24),L+17,y+2.6);y+=14.5};
+  /* cover */
+  if(NB){fill(NAVY);doc.rect(0,0,W,H,"F");fill([36,54,98]);for(let i=0;i<9;i++)doc.circle(196-i*5,262+i*4.5,36-i*3,"F");fill(OR);doc.rect(17,0,3.2,H,"F");spiral();
+    fill([255,253,246]);doc.roundedRect(38,62,144,128,4,4,"F");draw(OR,.7);doc.roundedRect(41,65,138,122,3,3,"S")}
+  else{chrome();draw(OR,.7);doc.roundedRect(38,62,144,128,4,4,"S")}
+  font(true,10,[123,47,247]);doc.text("HIGHLIGHT MEDICINE",110,80,{align:"center"});
+  font(true,25,NAVY);let tl=doc.splitTextToSize(pdfClean(title),122);if(tl.length>3){doc.setFontSize(18);tl=doc.splitTextToSize(pdfClean(title),122)}
+  let cy=99;tl.slice(0,5).forEach(t=>{doc.text(t,110,cy,{align:"center"});cy+=doc.getFontSize()*.43});
+  fill(OR);doc.rect(96,cy-2,28,1.1,"F");cy+=8;font(false,12,OR);doc.text(o.sub||"Questions with answers",110,cy,{align:"center"});cy+=9;
+  font(false,9.6,GREY);[`${total} question${total>1?"s":""} · ${groups.length} lecture${groups.length>1?"s":""}`,...(o.legend||[])].forEach(t=>{doc.text(pdfClean(t),110,cy,{align:"center"});cy+=6});
+  font(true,10,NB?[255,255,255]:NAVY);doc.text("Internal 501",110,212,{align:"center"});
+  /* contents */
+  const toc=[];let ls="";
+  if(groups.length>1){newPage();font(true,17,NAVY);doc.text("Contents",L,y+4);y+=13;
+  groups.forEach((g,i)=>{if(y>BOT-10)newPage();if(g.sec&&g.sec!==ls){y+=1.5;font(true,10.5,OR);doc.text(pdfClean(g.sec),L,y);y+=6.4;ls=g.sec}
+    font(true,9.5,GREY);doc.text(String(i+1),L+7,y,{align:"right"});font(false,10,INK);doc.text(cut(g.n,TW-48),L+11,y);font(false,9,GREY);doc.text(g.items.length+" Q",R-18,y,{align:"right"});toc.push([page,y]);draw(LINE,.15);doc.line(L+11,y+1.9,R,y+1.9);y+=6.4})}
+  let done=0;
+  for(let gi=0;gi<groups.length;gi++){const g=groups[gi];tab=gi;cur=o.head?{n:o.head}:g;
+    if(o.pack&&gi&&y<BOT-70)y+=8;else newPage();
+    const here=page;if(toc[gi]){const [tp,ty]=toc[gi];doc.setPage(tp);font(true,9.5,NAVY);doc.text(String(here),R,ty,{align:"right"});doc.link(L,ty-4.4,TW,6.2,{pageNumber:here});doc.setPage(here)}
+    try{doc.outline.add(null,pdfClean(g.n),{pageNumber:here})}catch(e){}
+    bar(g.n,[g.sec?pdfClean(g.sec):"",g.items.length+" questions"].filter(Boolean).join(" · "),gi+1);
+    let num=0,part=null;
+    for(const it of g.items){num++;
+      if(g.split&&it.part!==part){part=it.part;if(y+32>BOT)newPage();const c=g.items.filter(x=>x.part===part).length;fill([255,237,222]);doc.roundedRect(L,y-4.6,TW,8.4,1.5,1.5,"F");font(true,10.5,[180,83,9]);doc.text(part+" · "+c,L+3.5,y+1);y+=10.5}
+      const note=o.z!==false&&it.note&&it.note[1]?it.note:null,CW=note?TW-ZW-GAP:TW,qx=9;
+      const qT=wrap(toks(it.q,{b:true}),(NB?CW:TW-4)-qx,10.5),meta=pdfClean(it.meta||"");
+      const bl=it.o?it.o.flatMap(([l,t,ok,mine])=>wrap(ok?[{t:l+".",b:true,col:GREEN,hl:GBG},{t:" ",b:true,hl:GBG},...toks(t,{b:true,col:GREEN,hl:GBG}),{t:" "},{t:"✓",b:true,col:GREEN}]:mine?[{t:l+". ",b:true,col:RED},...plain(t,{col:RED}),{t:" "},{t:"✗",b:true,col:RED},{t:" "},{t:"your",b:true,col:RED},{t:" "},{t:"answer",b:true,col:RED}]:[{t:l+". ",col:GREY,b:true},...plain(t,{col:[70,78,94]})],CW-qx-1,9.8).map((ln,i)=>({ln,x:qx,gap:i?0:.5})))
+        :nbBlocks(it).flatMap(a=>a.tb?[a]:wrap(a.tk.flatMap(r=>plain(r.t,{b:!!r.b,col:INK,hl:r.k?(NB?KBG:[255,241,118]):null})),CW-qx-5-a.i*5.5,9.8).map((ln,i)=>({ln,x:qx+(a.st||a.i?4.8:0)+a.i*5.5,mk:i?null:a.st?"★":a.i?"–":null,gap:i?0:.8})));
+      let zl=[];if(note){font(true,8.7);zl=doc.splitTextToSize(pdfClean(note[1]),ZW-6)}
+      const zH=zl.length?zl.length*4+9.5:0,qh=qT.length*5.2+(NB?0:3.6),bh=bl.reduce((a,b)=>a+(b.tb?22:4.9+b.gap),0),hh=Math.max(qh+(meta?4:0)+bh,NB?zH:qh+zH+2)+3;
+      if(y+Math.min(hh,150)>BOT&&y>TOP+4)newPage();
+      const y0=y;let yy=y;
+      if(NB){fill(TABS[tab%TABS.length]);doc.circle(L+3.2,y-.6,3.2,"F")}else{fill([255,246,214]);doc.rect(L,y-4.6,TW,qh,"F");fill(OR);doc.rect(L,y-4.6,1.6,qh,"F")}
+      font(true,num>99?6.4:8,NB?[255,255,255]:OR);doc.text(String(num),L+(NB?3.2:5),y+(NB?.4:0),{align:"center"});
+      qT.forEach(ln=>{line(ln,L+qx,yy,10.5);yy+=5.2});if(!NB)yy+=3;
+      if(meta){font(false,7.6,GREY);doc.text(meta,L+qx,yy-.9);yy+=3.4}else yy+=.6;
+      const zy=NB?y0-4:yy-3.6,zp=page;
+      if(zl.length){const zx=R-ZW;fill([236,226,190]);doc.roundedRect(zx+.8,zy+.9,ZW,zH,1.6,1.6,"F");fill([255,243,190]);draw([232,196,90],.25);doc.roundedRect(zx,zy,ZW,zH,1.6,1.6,"FD");
+        if(NB){fill([247,190,150]);doc.rect(zx+ZW/2-7,zy-1.4,14,3,"F")}
+        font(true,7.2,[180,83,9]);doc.text(note[0],zx+3,zy+5.4);font(true,8.7,[59,47,11]);let t=zy+9.8;for(const l of zl){doc.text(l,zx+3,t);t+=4}}
+      const past=()=>{if(zl.length&&page===zp)yy=Math.max(yy,zy+zH+3)};
+      for(const b of bl){
+        if(b.tb){past();y=yy-1.5;table(b.tb);yy=y+3.4;continue}
+        yy+=b.gap;if(yy>BOT){newPage();yy=y}
+        if(b.mk){font(true,b.mk==="★"?8.6:9.8,b.mk==="★"?OR:GREY);doc.text(b.mk,L+b.x-4.4,yy)}
+        line(b.ln,L+b.x,yy,9.8);yy+=4.9}
+      past();y=yy-1;if(NB){draw(LINE,.2);doc.setLineDashPattern([1.2,1],0);doc.line(L,y,R,y);doc.setLineDashPattern([],0);y+=7}else y+=6.5;
+      done++;if(done%30===0){say(done,total);await new Promise(r=>setTimeout(r,0))}}
+  }
+  if(o.ab&&o.ab.length){cur={n:"Abbreviations"};tab=groups.length;newPage();bar("Abbreviations",o.ab.length+" terms","A");table({hd:[[{t:"Term"}],[{t:"Meaning"}]],rows:o.ab.map(r=>r.map(t=>[{t}]))})}
+  return doc.output("blob")}
+
+let ST="classic",PCOL="#fffdf6",ZON=true;
+async function myNb(){const X=(await fetch("data/nb.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("data");return r.json()})).q,bp=document.getElementById("bp");
+  const G=myGroups();
+  return nbPdf({title:KINDT.replace(/ — All written questions$/," — Written"),style:"nb",paper:PCOL,z:ZON,load:loadScript,say:(d,t)=>{if(bp)bp.textContent="Making your PDF… "+Math.round(d/t*100)+"%"},ab:isMCQ()?[]:abbrRows(G.flatMap(g=>g.qs)),
+    legend:isMCQ()?["Green ✓ = the correct answer","Yellow note = Zatoona, the line to remember"]:["Blue = keyword · star = answer point","Yellow note = why the question is important"],
+    groups:G.map(g=>({n:g.n,sec:g.sec||"",items:g.qs.map(q=>{const x=X[q.id]||{},you=YOUQ[q.id];return {q:q.q,meta:x.s||"",o:x.o?x.o.map(([l,t,k])=>[l,t,!!k,!k&&l===you]):null,w:x.w||null,h:x.o||x.w?null:q.a,note:x.i?[{c2:"CAME TWICE",c:"CAME BEFORE"}[x.i[0]]||"IMP",x.i[1]]:x.z?["ZATOONA",x.z]:null}})}))})}
+let YOUQ={};
 async function go(kind,btn){btn.disabled=true;try{
   if(kind==="doc"){saveBlob(myFileName("doc"),myDoc());toast("Word file downloaded")}
-  else{toast("Making your PDF…");const b=await myPdf();saveBlob(myFileName("pdf"),b);toast("PDF downloaded")}
+  else{toast("Making your PDF…");const b=ST==="nb"?await myNb():await myPdf();saveBlob(myFileName("pdf"),b);toast("PDF downloaded")}
  }catch(e){console.error(e);toast("Something went wrong — try again")}btn.disabled=false;const bp=document.getElementById("bp");if(bp)bp.textContent="⬇️ Download PDF"}
 (async()=>{
   const m=document.getElementById("m");
@@ -139,24 +279,26 @@ async function go(kind,btn){btn.disabled=true;try{
   const MCQ=/mcq=/.test(location.hash);
   const raw=decodeURIComponent((location.hash.match(/(?:ids|mcq)=([^&]*)/)||[])[1]||"").split(",").filter(Boolean);
   const ids=raw.map(x=>/^\d+$/.test(x)?(MCQ?"ly"+x.padStart(4,"0"):"w"+x):x);
-  const yp=((location.hash.match(/[#&]y=([^&]*)/)||[])[1]||"").split(","),YOU={};ids.forEach((k,i)=>{if(/^[a-z]$/i.test(yp[i]||""))YOU[k]=yp[i]});
+  const yp=((location.hash.match(/[#&]y=([^&]*)/)||[])[1]||"").split(","),YOU=YOUQ;ids.forEach((k,i)=>{if(/^[a-z]$/i.test(yp[i]||""))YOU[k]=yp[i]});
   const tp=(location.hash.match(/[#&]t=([^&]*)/)||[])[1];if(tp){try{KINDT=decodeURIComponent(tp)}catch(e){}document.title=KINDT+" · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent=KINDT}
   if(MCQ&&!tp){KINDT="My MCQ file";document.title="Your MCQ file · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent="Your MCQ file"}
+  const hp=k=>(location.hash.match(new RegExp("[#&]"+k+"=([^&]*)"))||[])[1];if(hp("st")==="nb")ST="nb";if(/^[0-9a-f]{6}$/.test(hp("pc")||""))PCOL="#"+hp("pc");if(hp("z")==="0")ZON=false;
+  if(!DL&&!hp("live")&&ids.length){try{const gone=new Set((await fetch("data/nb.json",{cache:"no-cache"}).then(r=>r.json())).del);for(let i=ids.length-1;i>=0;i--)if(gone.has(ids[i]))ids.splice(i,1)}catch(e){}}
   if(DL){try{
       const [M,A,B]=await Promise.all(["map","mcq","questions"].map(f=>fetch("data/"+f+".json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()})));
       const Q={};[...A,...B].forEach(l=>l.qs.forEach(q=>Q[q.id]=q));
       const BN={endo:"Endocrinology",neph:"Nephrology",imm:"Immunology and Rheumatology",hem:"Haematology and Clinical Pathology",chest:"Chest"};
       const pick=M.filter(l=>DL==="all"||l.b===DL||"t"+l.t===DL);
-      LECS=pick.flatMap(l=>[DK!=="written"&&l.m.length?{n:l.n+(DK==="both"&&l.w.length?" — MCQ":""),qs:l.m.map(i=>Q[i])}:null,DK!=="mcq"&&l.w.length?{n:l.n+(DK==="both"&&l.m.length?" — Written":""),qs:l.w.map(i=>Q[i])}:null]).filter(Boolean);
-      KINDT=(DL==="all"?"All the questions on the site":BN[DL]||(pick[0]||{}).n||"Questions")+(DK==="mcq"?" — MCQ":DK==="written"?" — Written":"");
+      LECS=pick.flatMap(l=>[DK!=="written"&&l.m.length?{n:l.n+(DK==="both"&&l.w.length?" — MCQ":""),qs:l.m.map(i=>Q[i])}:null,DK!=="mcq"&&l.w.length?{n:l.n+(DK==="both"&&l.m.length?" — Written that came":""),qs:l.w.map(i=>Q[i])}:null]).filter(Boolean);
+      KINDT=(DL==="all"?"All past-years MCQ":BN[DL]||(pick[0]||{}).n||"Questions")+(DK==="mcq"?" — MCQ":DK==="written"?" — Past written":"");
       document.title=KINDT+" · Highlight medicine";document.querySelector("header span").textContent="Questions with answers";LECS.forEach(l=>l.qs.forEach(q=>{ids.push(q.id)}));
     }catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}}
   else try{LECS=await fetch(MCQ?"data/mcq.json":"data/questions.json",{cache:"no-cache"}).then(r=>r.json())}catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}
   LECS.forEach((l,li)=>l.qs.forEach(q=>{q.li=li;if(YOU[q.id])q.a+="<p><strong>✗ Your answer was: "+YOU[q.id]+"</strong></p>";ALL.push(q)}));ids.forEach(i=>S.myf[i]=1);
   const n=myIds().length;
   if(!n){m.innerHTML='<div class="card"><h1>No questions selected</h1><p class="sub">Go back to the site, tap <b>📥 Add to your file</b> on the questions you want, then open <b>📁 Your file</b> and tap Download.</p></div>';return}
-  let h=`<div class="card"><h1>📁 ${tp||DL?esc(KINDT):"Your file is ready"}</h1><div class="sub">${n} question${n===1?"":"s"} with answers · arranged by lecture</div><div class="btns"><button id="bp" class="or big">⬇️ Download PDF</button><button id="bd">⬇️ Download Word</button></div></div>`;
+  let h=`<div class="card"><h1>📁 ${tp||DL?esc(KINDT):"Your file is ready"}</h1><div class="sub">${n} question${n===1?"":"s"} with answers · arranged by lecture</div><div class="stp">${[["nb","📒 Notebook"],["classic","📄 Classic"]].map(([k,n])=>`<button data-st="${k}">${n}</button>`).join("")}</div><div class="sws">${NB_LIGHT.map(([n,c])=>`<button data-pc="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join("")}</div><div class="btns"><button id="bp" class="or big">⬇️ Download PDF</button><button id="bd">⬇️ Download Word</button></div></div>`;
   for(const g of myGroups()){h+=`<div class="lec">${esc(g.n)} · ${g.qs.length}</div><div class="box">`+g.qs.map((q,i)=>`<div class="q">${i+1}. ${esc(q.q)}</div>`).join("")+`</div>`}
-  m.innerHTML=h;document.getElementById("bd").onclick=e=>go("doc",e.currentTarget);document.getElementById("bp").onclick=e=>go("pdf",e.currentTarget);
+  m.innerHTML=h;const pst=()=>{m.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",b.dataset.st===ST));m.querySelectorAll("[data-pc]").forEach(b=>b.classList.toggle("on",b.dataset.pc===PCOL));m.querySelector(".sws").hidden=ST!=="nb"};pst();m.addEventListener("click",e=>{const a=e.target.closest("[data-st]"),c=e.target.closest("[data-pc]");if(a){ST=a.dataset.st;pst()}if(c){PCOL=c.dataset.pc;pst()}});document.getElementById("bd").onclick=e=>go("doc",e.currentTarget);document.getElementById("bp").onclick=e=>go("pdf",e.currentTarget);
 })();
 </script></body></html>
