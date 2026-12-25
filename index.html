@@ -139,6 +139,7 @@ async function go(kind,btn){btn.disabled=true;try{
   const MCQ=/mcq=/.test(location.hash);
   const raw=decodeURIComponent((location.hash.match(/(?:ids|mcq)=([^&]*)/)||[])[1]||"").split(",").filter(Boolean);
   const ids=raw.map(x=>/^\d+$/.test(x)?(MCQ?"ly"+x.padStart(4,"0"):"w"+x):x);
+  const yp=((location.hash.match(/[#&]y=([^&]*)/)||[])[1]||"").split(","),YOU={};ids.forEach((k,i)=>{if(/^[a-z]$/i.test(yp[i]||""))YOU[k]=yp[i]});
   const tp=(location.hash.match(/[#&]t=([^&]*)/)||[])[1];if(tp){try{KINDT=decodeURIComponent(tp)}catch(e){}document.title=KINDT+" · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent=KINDT}
   if(MCQ&&!tp){KINDT="My MCQ file";document.title="Your MCQ file · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent="Your MCQ file"}
   if(DL){try{
@@ -151,7 +152,7 @@ async function go(kind,btn){btn.disabled=true;try{
       document.title=KINDT+" · Highlight medicine";document.querySelector("header span").textContent="Questions with answers";LECS.forEach(l=>l.qs.forEach(q=>{ids.push(q.id)}));
     }catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}}
   else try{LECS=await fetch(MCQ?"data/mcq.json":"data/questions.json",{cache:"no-cache"}).then(r=>r.json())}catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}
-  LECS.forEach((l,li)=>l.qs.forEach(q=>{q.li=li;ALL.push(q)}));ids.forEach(i=>S.myf[i]=1);
+  LECS.forEach((l,li)=>l.qs.forEach(q=>{q.li=li;if(YOU[q.id])q.a+="<p><strong>✗ Your answer was: "+YOU[q.id]+"</strong></p>";ALL.push(q)}));ids.forEach(i=>S.myf[i]=1);
   const n=myIds().length;
   if(!n){m.innerHTML='<div class="card"><h1>No questions selected</h1><p class="sub">Go back to the site, tap <b>📥 Add to your file</b> on the questions you want, then open <b>📁 Your file</b> and tap Download.</p></div>';return}
   let h=`<div class="card"><h1>📁 ${tp||DL?esc(KINDT):"Your file is ready"}</h1><div class="sub">${n} question${n===1?"":"s"} with answers · arranged by lecture</div><div class="btns"><button id="bp" class="or big">⬇️ Download PDF</button><button id="bd">⬇️ Download Word</button></div></div>`;
