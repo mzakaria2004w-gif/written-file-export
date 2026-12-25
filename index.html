@@ -16,6 +16,7 @@ button.or{background:var(--or)} button:disabled{opacity:.5}
 .box{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:4px 12px 12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px}
 .err{color:#c43c3c}
+button.big{font-size:19px;padding:16px 26px}
 </style></head><body>
 <header><b>Highlight medicine</b><span>Your written file</span></header>
 <main id="m"><div class="card">Loading…</div></main><div id="toast" hidden></div>
@@ -71,7 +72,7 @@ async function myPdf(){
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
   const F=await fetch("data/pdf-fonts.json").then(r=>{if(!r.ok)throw new Error("fonts");return r.json()});
-  const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:"mm",format:"a4"});
+  const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:"mm",format:"a4",compress:true});
   doc.addFileToVFS("DV.ttf",F.r);doc.addFont("DV.ttf","DV","normal");doc.addFileToVFS("DVB.ttf",F.b);doc.addFont("DVB.ttf","DV","bold");
   const W=210,H=297,M=16,CW=W-2*M,BOT=H-16,NAVY=[27,42,78],OR=[232,121,43],INK=[20,33,61];
   let y=0;
@@ -111,7 +112,9 @@ async function myPdf(){
     if(tg==="TABLE"){table(el);return}
     if(el.querySelector("table,ul,ol")){el.childNodes.forEach(block);return}
     para(el,0,false)}
+  let dn=0;const tot=myIds().length,bpb=document.getElementById("bp");
   for(const g of myGroups()){
+    if(bpb){bpb.textContent="Making your PDF… "+Math.round(dn/tot*100)+"%";await new Promise(r=>setTimeout(r,0))}dn+=g.qs.length;
     need(24);doc.setFillColor(...NAVY);doc.rect(M,y,CW,9,"F");doc.setFillColor(...OR);doc.rect(M,y+9,CW,1,"F");
     doc.setFont("DV","bold");doc.setFontSize(12);doc.setTextColor(255,255,255);doc.text(g.n,M+3,y+6.2);y+=15;
     g.qs.forEach((q,i)=>{
@@ -129,19 +132,29 @@ async function myPdf(){
 async function go(kind,btn){btn.disabled=true;try{
   if(kind==="doc"){saveBlob(myFileName("doc"),myDoc());toast("Word file downloaded")}
   else{toast("Making your PDF…");const b=await myPdf();saveBlob(myFileName("pdf"),b);toast("PDF downloaded")}
- }catch(e){console.error(e);toast("Something went wrong — try again")}btn.disabled=false}
+ }catch(e){console.error(e);toast("Something went wrong — try again")}btn.disabled=false;const bp=document.getElementById("bp");if(bp)bp.textContent="⬇️ Download PDF"}
 (async()=>{
   const m=document.getElementById("m");
+  const DL=(location.hash.match(/dl=([a-z0-9]+)/)||[])[1],DK=(location.hash.match(/[#&]k=(\w+)/)||[])[1]||"both";
   const MCQ=/mcq=/.test(location.hash);
   const raw=decodeURIComponent((location.hash.match(/(?:ids|mcq)=([^&]*)/)||[])[1]||"").split(",").filter(Boolean);
   const ids=raw.map(x=>/^\d+$/.test(x)?(MCQ?"ly"+x.padStart(4,"0"):"w"+x):x);
   const tp=(location.hash.match(/[#&]t=([^&]*)/)||[])[1];if(tp){try{KINDT=decodeURIComponent(tp)}catch(e){}document.title=KINDT+" · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent=KINDT}
   if(MCQ&&!tp){KINDT="My MCQ file";document.title="Your MCQ file · Highlight medicine";const hs=document.querySelector("header span");if(hs)hs.textContent="Your MCQ file"}
-  try{LECS=await fetch(MCQ?"data/mcq.json":"data/questions.json",{cache:"no-cache"}).then(r=>r.json())}catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}
+  if(DL){try{
+      const [M,A,B]=await Promise.all(["map","mcq","questions"].map(f=>fetch("data/"+f+".json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()})));
+      const Q={};[...A,...B].forEach(l=>l.qs.forEach(q=>Q[q.id]=q));
+      const BN={endo:"Endocrinology",neph:"Nephrology",imm:"Immunology and Rheumatology",hem:"Haematology and Clinical Pathology",chest:"Chest"};
+      const pick=M.filter(l=>DL==="all"||l.b===DL||"t"+l.t===DL);
+      LECS=pick.flatMap(l=>[DK!=="written"&&l.m.length?{n:l.n+(DK==="both"&&l.w.length?" — MCQ":""),qs:l.m.map(i=>Q[i])}:null,DK!=="mcq"&&l.w.length?{n:l.n+(DK==="both"&&l.m.length?" — Written":""),qs:l.w.map(i=>Q[i])}:null]).filter(Boolean);
+      KINDT=(DL==="all"?"All the questions on the site":BN[DL]||(pick[0]||{}).n||"Questions")+(DK==="mcq"?" — MCQ":DK==="written"?" — Written":"");
+      document.title=KINDT+" · Highlight medicine";document.querySelector("header span").textContent="Questions with answers";LECS.forEach(l=>l.qs.forEach(q=>{ids.push(q.id)}));
+    }catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}}
+  else try{LECS=await fetch(MCQ?"data/mcq.json":"data/questions.json",{cache:"no-cache"}).then(r=>r.json())}catch(e){m.innerHTML='<div class="card err">Couldn\'t load the questions. Check your connection and refresh.</div>';return}
   LECS.forEach((l,li)=>l.qs.forEach(q=>{q.li=li;ALL.push(q)}));ids.forEach(i=>S.myf[i]=1);
   const n=myIds().length;
   if(!n){m.innerHTML='<div class="card"><h1>No questions selected</h1><p class="sub">Go back to the site, tap <b>📥 Add to your file</b> on the questions you want, then open <b>📁 Your file</b> and tap Download.</p></div>';return}
-  let h=`<div class="card"><h1>📁 ${tp?esc(KINDT):"Your file is ready"}</h1><div class="sub">${n} question${n===1?"":"s"} with answers · arranged by lecture</div><div class="btns"><button id="bd">⬇️ Download Word</button><button id="bp" class="or">⬇️ Download PDF</button></div></div>`;
+  let h=`<div class="card"><h1>📁 ${tp||DL?esc(KINDT):"Your file is ready"}</h1><div class="sub">${n} question${n===1?"":"s"} with answers · arranged by lecture</div><div class="btns"><button id="bp" class="or big">⬇️ Download PDF</button><button id="bd">⬇️ Download Word</button></div></div>`;
   for(const g of myGroups()){h+=`<div class="lec">${esc(g.n)} · ${g.qs.length}</div><div class="box">`+g.qs.map((q,i)=>`<div class="q">${i+1}. ${esc(q.q)}</div>`).join("")+`</div>`}
   m.innerHTML=h;document.getElementById("bd").onclick=e=>go("doc",e.currentTarget);document.getElementById("bp").onclick=e=>go("pdf",e.currentTarget);
 })();
